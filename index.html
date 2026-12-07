@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Android 2.3.6 Lock Screen</title>
+<style>
+@font-face{font-family:Clockopia;src:url("assets/fonts/Clockopia.ttf") format("truetype")}
+@font-face{font-family:DroidSans;src:url("assets/fonts/DroidSans.ttf") format("truetype")}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--page:#000;--ink:#fff;--ink2:#bebebe}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;height:100%;display:flex;justify-content:center;background:var(--page);color:var(--ink);font-family:DroidSans,Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+.phone{position:relative;overflow:hidden;container-type:inline-size;width:min(100vw,480px,calc(100dvh*.6));height:100%}
+.screen{position:absolute;inset:0;overflow:hidden;--d:calc(100cqw/320);--u:calc(var(--d)/1.5);background:radial-gradient(120% 70% at 72% 12%,#3d6f94,#17304a 52%,#060a12)}
+.home{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:calc(80*var(--d));visibility:hidden}
+.unlocked .home{visibility:visible}
+#relock{font:inherit;font-size:calc(18*var(--d));color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:calc(6*var(--d));padding:calc(10*var(--d)) calc(22*var(--d))}
+.lock{position:absolute;inset:0;background:#70000000;transition:opacity .5s cubic-bezier(.55,.085,.68,.53)}
+.lock.leaving{opacity:0}
+.col{position:absolute;left:0;top:calc(83*var(--d))}
+.time{margin:0 0 calc(8*var(--d)) calc(20*var(--d));display:flex;align-items:baseline;text-shadow:0 0 3px rgba(0,0,0,.75)}
+#t{font:calc(72*var(--d))/1.1 Clockopia,DroidSans,sans-serif;margin-bottom:calc(10*var(--d))}
+#ap{font-size:calc(22*var(--d));margin-left:calc(8*var(--d))}
+#date,.st{margin-left:calc(24*var(--d));font-size:calc(18*var(--d));color:var(--ink2)}
+.st{display:flex;align-items:center;gap:calc(4*var(--d))}
+.st:empty{display:none}
+.st img{display:block}
+#st1{margin-top:calc(4*var(--d))}
+#st2{margin-top:calc(12*var(--d))}
+.sel{position:absolute;left:0;right:0;bottom:calc(80*var(--d));height:calc(140*var(--u));touch-action:none}
+.sl{position:absolute;inset:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.sl.left.away{transform:translateX(-30%);opacity:0}
+.sl.right.away{transform:translateX(30%);opacity:0}
+.grp{position:absolute;inset:0}
+.tab{position:absolute;top:0;width:calc(162*var(--u));height:calc(140*var(--u));background-size:100% 100%;display:grid;place-items:center;pointer-events:auto;cursor:grab;border-radius:calc(20*var(--u))}
+.tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.left .tab{left:0}.right .tab{right:0}
+.ico{width:calc(96*var(--u));height:calc(96*var(--u));background-size:contain;background-repeat:no-repeat}
+.bar{position:absolute;top:0;width:100%;height:calc(140*var(--u));box-sizing:border-box;border:solid transparent;border-image-slice:0 18 0 65 fill;border-image-repeat:stretch;display:flex;align-items:center;white-space:nowrap;font-size:calc(28*var(--d));color:#808080;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.left .bar{left:-100%;justify-content:flex-end;border-width:0 calc(18*var(--u)) 0 calc(65*var(--u))}
+.right .bar{left:100%;border-image-slice:0 63 0 20 fill;border-width:0 calc(63*var(--u)) 0 calc(20*var(--u))}
+.tgt{position:absolute;top:calc(1*var(--u));width:calc(24*var(--u));height:calc(138*var(--u));background-size:100% 100%;opacity:0;transition:opacity .5s}
+.tgt.on{opacity:1}
+.left .tgt{left:calc(66.6667% + 57*var(--u))}
+.right .tgt{left:calc(33.3333% - 81*var(--u))}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style></head><body>
+<div class="phone"><div class="screen" id="screen">
+ <div class="home"><button id="relock">Lock screen</button></div>
+ <div class="lock" id="lock">
+  <div class="col">
+   <div class="time"><span id="t"></span><span id="ap"></span></div>
+   <div id="date"></div><div class="st" id="st1"></div><div class="st" id="st2"></div>
+  </div>
+  <div class="sel" id="sel">
+   <div class="sl left"><div class="tgt"></div><div class="grp"><div class="tab" tabindex="0" role="button" aria-label="Unlock"><div class="ico"></div></div><div class="bar"><span class="hint">Unlock</span></div></div></div>
+   <div class="sl right"><div class="tgt"></div><div class="grp"><div class="tab" tabindex="0" role="button" aria-label="Sound on"><div class="ico"></div></div><div class="bar"><span class="hint">Sound on</span></div></div></div>
+  </div>
+ </div>
+</div></div>
+<script>
+const A={
+ "tab_left_normal": "assets/images/tab_left_normal.png",
+ "bar_left_normal": "assets/images/bar_left_normal.png",
+ "tab_left_pressed": "assets/images/tab_left_pressed.png",
+ "bar_left_pressed": "assets/images/bar_left_pressed.png",
+ "tab_left_green": "assets/images/tab_left_green.png",
+ "bar_left_green": "assets/images/bar_left_green.png",
+ "tab_left_yellow": "assets/images/tab_left_yellow.png",
+ "bar_left_yellow": "assets/images/bar_left_yellow.png",
+ "tab_left_gray": "assets/images/tab_left_gray.png",
+ "bar_left_gray": "assets/images/bar_left_gray.png",
+ "tab_right_normal": "assets/images/tab_right_normal.png",
+ "bar_right_normal": "assets/images/bar_right_normal.png",
+ "tab_right_pressed": "assets/images/tab_right_pressed.png",
+ "bar_right_pressed": "assets/images/bar_right_pressed.png",
+ "tab_right_green": "assets/images/tab_right_green.png",
+ "bar_right_green": "assets/images/bar_right_green.png",
+ "tab_right_yellow": "assets/images/tab_right_yellow.png",
+ "bar_right_yellow": "assets/images/bar_right_yellow.png",
+ "tab_right_gray": "assets/images/tab_right_gray.png",
+ "bar_right_gray": "assets/images/bar_right_gray.png",
+ "target_green": "assets/images/target_green.png",
+ "target_yellow": "assets/images/target_yellow.png",
+ "target_gray": "assets/images/target_gray.png",
+ "ico_unlock": "assets/images/ico_unlock.png",
+ "ico_sound_on": "assets/images/ico_sound_on.png",
+ "ico_sound_off": "assets/images/ico_sound_off.png",
+ "ico_charging": "assets/images/ico_charging.png",
+ "ico_lock": "assets/images/ico_lock.png",
+ "ico_lowbat": "assets/images/ico_lowbat.png"
+};
+const $=id=>document.getElementById(id), screen=$('screen'), lock=$('lock'), sel=$('sel');
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const S={};let sound=true,cur=null,done=false;
+for(const side of['left','right']){const el=sel.querySelector('.sl.'+side);
+ S[side]={side,el,tab:el.querySelector('.tab'),ico:el.querySelector('.ico'),grp:el.querySelector('.grp'),bar:el.querySelector('.bar'),hint:el.querySelector('.hint'),tgt:el.querySelector('.tgt')};}
+const other=s=>s===S.left?S.right:S.left;
+const color=s=>s.side==='left'?'green':(sound?'yellow':'gray');
+function paint(s,st){const k=st==='active'?color(s):st;
+ s.tab.style.backgroundImage=`url(${A[`tab_${s.side}_${k}`]})`;
+ s.bar.style.borderImageSource=`url(${A[`bar_${s.side}_${k}`]})`;
+ s.hint.style.color=st==='active'?'#fff':'';
+ s.tgt.style.backgroundImage=`url(${A['target_'+color(s)]})`;}
+function setSound(){const s=S.right;
+ s.ico.style.backgroundImage=`url(${A[sound?'ico_sound_on':'ico_sound_off']})`;
+ s.hint.textContent=sound?'Sound on':'Sound off';s.tab.setAttribute('aria-label',s.hint.textContent);paint(s,'normal');}
+const move=(s,dx)=>{s.grp.style.transform=`translateX(${dx}px)`};
+function reset(s,anim){s.grp.style.transition=anim?'transform .25s ease-out':'none';move(s,0);s.tgt.classList.remove('on');paint(s,'normal');}
+S.left.ico.style.backgroundImage=`url(${A.ico_unlock})`;paint(S.left,'normal');setSound();
+function trigger(s){if(cur===s)cur=null;vib(40);paint(s,'active');
+ if(s===S.left){done=true;other(s).el.classList.add('away');lock.classList.add('leaving');
+  setTimeout(()=>{screen.classList.add('unlocked');lock.style.visibility='hidden'},520);}
+ else{sound=!sound;setTimeout(()=>{other(s).el.classList.remove('away');s.tgt.classList.remove('on');
+  s.grp.style.transition='transform .25s ease-out';move(s,0);setSound();},150);}}
+sel.addEventListener('pointerdown',e=>{const tab=e.target.closest('.tab');if(!tab||cur||done)return;
+ cur=tab.closest('.sl').classList.contains('left')?S.left:S.right;cur.tw=tab.getBoundingClientRect().width;
+ sel.setPointerCapture(e.pointerId);cur.grp.style.transition='none';
+ other(cur).el.classList.add('away');cur.tgt.classList.add('on');paint(cur,'pressed');vib(30);e.preventDefault();});
+const release=()=>{if(!cur)return;const s=cur;cur=null;other(s).el.classList.remove('away');reset(s,false);};
+sel.addEventListener('pointermove',e=>{if(!cur)return;const r=sel.getBoundingClientRect();
+ const x=e.clientX-r.left,y=e.clientY-r.top,m=50*r.width/480;
+ if(y<-m||y>r.height+m)return release();
+ const left=cur===S.left;
+ move(cur,left?Math.max(0,x-cur.tw/2):Math.min(0,x-r.width+cur.tw/2));
+ if(left?x>r.width*2/3:x<r.width/3)trigger(cur);});
+sel.addEventListener('pointerup',release);sel.addEventListener('pointercancel',release);
+for(const s of Object.values(S))s.tab.addEventListener('keydown',e=>{
+ if((e.key==='Enter'||e.key===' ')&&!done){e.preventDefault();trigger(s);}});
+$('relock').onclick=()=>{done=false;for(const s of Object.values(S)){reset(s,false);s.el.classList.remove('away');}
+ screen.classList.remove('unlocked');lock.style.visibility='';void lock.offsetWidth;lock.classList.remove('leaving');};
+const h12=new Intl.DateTimeFormat(undefined,{hour:'numeric'}).resolvedOptions().hour12;
+function tick(){const n=new Date();let h=n.getHours();const m=String(n.getMinutes()).padStart(2,'0');
+ $('ap').textContent=h12?(h<12?'AM':'PM'):'';h=h12?(h%12||12):String(h).padStart(2,'0');
+ $('t').textContent=h+':'+m;
+ $('date').textContent=n.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});}
+tick();setInterval(tick,1000);
+function row(el,icon,text){el.replaceChildren();if(!text)return;const i=new Image();
+ i.onload=()=>{i.style.width=`calc(${i.naturalWidth}*var(--u))`};i.src=A[icon];el.append(i,text);}
+row($('st2'),'ico_lock','Screen locked.');
+if(navigator.getBattery)navigator.getBattery().then(b=>{const upd=()=>{const p=Math.round(b.level*100);
+ if(b.charging)row($('st1'),'ico_charging',p>=100?'Charged.':`Charging (${p}%)`);
+ else if(p<=20)row($('st1'),'ico_lowbat','Connect your charger.');else row($('st1'),'','');};
+ ['chargingchange','levelchange'].forEach(v=>b.addEventListener(v,upd));upd();}).catch(()=>{});
+</script></body></html>
